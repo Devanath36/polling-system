@@ -1,0 +1,8 @@
+{
+  "name": "Quorum — Live Polling System",
+  "description": "Real-time audience polling platform with instant WebSocket result streaming, duplicate-vote protection, and Redis-backed counters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

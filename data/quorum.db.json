@@ -1,0 +1,44 @@
+{
+  "users": [
+    {
+      "id": "e5260a27-9b13-4f7a-bd39-332b2b34f185",
+      "name": "Devanath N",
+      "email": "devanathdevanath36@gmail.com",
+      "password_hash": "$2b$10$h7YzF5Q.9q7Zo0bCOglo9OtI5PlDNV6xjFaI9nu14NV3L67hsdXp.",
+      "created_at": "2026-12-14T10:45:32.156Z"
+    }
+  ],
+  "polls": [
+    {
+      "id": "eccf56a5-2867-416c-af26-996d9430be02",
+      "owner_id": "e5260a27-9b13-4f7a-bd39-332b2b34f185",
+      "slug": "which-sub-is-easy-5a45d0",
+      "question": "which sub is easy",
+      "options": [
+        {
+          "id": "dcc9e26d-cea3-4636-9690-140a13e320ab",
+          "text": "py",
+          "vote_count": 1
+        },
+        {
+          "id": "9ecbebf3-b5f6-42e4-ae9d-a66909a2f497",
+          "text": "js",
+          "vote_count": 0
+        }
+      ],
+      "status": "active",
+      "total_votes": 1,
+      "created_at": "2026-12-14T10:45:49.540Z",
+      "updated_at": "2026-12-14T10:46:07.022Z"
+    }
+  ],
+  "votes": [
+    {
+      "id": "edc17397-f16b-497a-8826-6c8e764f4b41",
+      "poll_id": "eccf56a5-2867-416c-af26-996d9430be02",
+      "option_id": "dcc9e26d-cea3-4636-9690-140a13e320ab",
+      "participant_id": "a31a5f21-7089-4ded-82f5-38dbb854b079",
+      "created_at": "2026-12-14T10:46:07.022Z"
+    }
+  ]
+}
