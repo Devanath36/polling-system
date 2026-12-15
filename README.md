@@ -1,168 +1,384 @@
-# Quorum — Live Polling System
+# Quorum – Live Polling System
 
-A full-stack, real-time audience polling platform built for the **Full-Stack Developer Internship V3** assignment. Authenticated creators can build and manage polls, share public voting links, enforce one-vote-per-participant policies, and stream live results to connected viewers without page refreshes.
+A real-time audience polling platform built with React, TypeScript, Go, MongoDB, Redis, and WebSockets.
 
-## Features
+Quorum enables authenticated users to create and manage polls, share public voting links, collect votes from participants, and monitor results in real time without refreshing the page.
 
-- **Authentication & Security**: User registration, login, bcrypt password hashing, JWT (`HS256`) verification, protected routes, ownership enforcement, CORS allowlists, and token-bucket rate limiting.
-- **Poll Lifecycle Management**: Create polls (2–10 unique options), edit questions/options, close or reopen voting, delete polls, and copy unique shareable `/vote/:slug` links.
-- **Public Voting**: Frictionless guest voting without requiring accounts, paired with server-side duplicate-vote prevention.
-- **Real-Time Engine**: Live vote counters and Pub/Sub broadcasting pushing updates over WebSockets (`/api/ws/polls/:id`) with automatic reconnection and MongoDB-to-Redis counter reconciliation.
-- **Dashboard & Live Results**: KPI metrics (`tabular-nums`), search and status filtering, and animated real-time result bars.
+Developed as part of the **Full-Stack Developer Internship V3 Assignment**.
+
+---
+
+## Overview
+
+Quorum is a full-stack polling application designed to make audience participation simple, interactive, and reliable.
+
+Poll creators can manage their polls through a dashboard, while participants can vote through publicly accessible links without creating an account.
+
+The platform uses WebSockets and Redis Pub/Sub to distribute live voting updates. MongoDB maintains persistent poll and vote records, while duplicate-vote prevention is enforced on the server side.
+
+## Key Features
+
+### Authentication & Security
+- User registration and login.
+- Secure password hashing using bcrypt.
+- JWT-based authentication.
+- Protected API routes and ownership validation.
+- HttpOnly cookie session support.
+- CORS allowlist and CSRF origin validation.
+- Token-bucket rate limiting.
+- Trusted proxy configuration.
+
+### Poll Management
+- Create polls with 2–10 unique options.
+- Edit poll questions and options.
+- Close and reopen voting.
+- Delete polls and associated votes.
+- Generate unique public voting links.
+- Manage polls through a dedicated dashboard.
+
+### Public Voting
+- Participants can vote without creating an account.
+- Shareable voting links.
+- Server-side duplicate-vote prevention.
+- Validation against closed polls.
+- Public access to poll results.
+
+### Real-Time Results
+- Live vote count updates.
+- WebSocket-based communication.
+- Redis Pub/Sub broadcasting.
+- Automatic WebSocket reconnection.
+- Exponential backoff for reconnection.
+- MongoDB-to-Redis counter reconciliation.
+
+### Dashboard & Analytics
+- Poll overview and KPI metrics.
+- Search and filter polls by status.
+- Animated result bars.
+- Live vote counts and percentages.
+- Poll status management.
+
+---
 
 ## Technology Stack
 
-- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, Lucide Icons
-- **Production Go Backend (`/backend`)**: Go 1.22, Gin Framework, MongoDB Go Driver, `go-redis/v9`, Gorilla WebSocket, `golang-jwt/jwt/v5`, `bcrypt`
-- **Live Sandbox Runtime (`/server` + `server.ts`)**: Express, `ws` WebSocket Server, `bcryptjs`, `jsonwebtoken`, serialized atomic persistence, and Redis-compatible Pub/Sub engine
-- **Infrastructure**: Docker, multi-stage Dockerfiles, Nginx reverse proxy, Docker Compose (MongoDB 7 + Redis 7 + Go + React)
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript, Vite |
+| Styling | Tailwind CSS v4 |
+| Routing | React Router |
+| API Client | Axios |
+| Backend | Go 1.22, Gin |
+| Live Preview Server | Node.js, Express |
+| Database | MongoDB 7 |
+| Cache & Messaging | Redis 7 |
+| Real-Time Communication | WebSockets |
+| Authentication | JWT, bcrypt |
+| Infrastructure | Docker, Docker Compose, Nginx |
+| Testing | Go Tests, Node API Tests, React Tests |
 
-## Folder Structure
+### Architecture
+
+Quorum contains two backend implementations:
+
+- **Production Go Backend:** Gin, MongoDB, Redis, and Gorilla WebSocket, located in `/backend`.
+- **Live Sandbox Runtime:** Express, Node.js WebSockets, serialized persistence, and Redis-compatible Pub/Sub, located in `/server` and `server.ts`.
+
+The React frontend communicates with the backend through REST APIs and WebSocket connections.
+
+---
+
+## Project Structure
 
 ```text
-.
-├── src/                        # React + Vite frontend
-│   ├── components/             # Reusable UI (LiveResultsPanel, PollForm, ConfirmModal, ProtectedRoute)
-│   ├── context/                # AuthContext (in-memory JWT + HttpOnly cookie session hydration)
-│   ├── hooks/                  # useLivePollResults (WebSocket + exponential backoff reconnect)
-│   ├── layouts/                # MarketingLayout & DashboardLayout
-│   ├── pages/                  # Landing, Signup, Login, Dashboard, Create, Edit, Detail, Vote, Results, 404
-│   ├── services/               # Axios API client (in-memory Bearer + timeout & 401 handling)
-│   ├── types/                  # TypeScript models
-│   └── utils/                  # Realtime payload guards, WS URL builder, and form validation
-├── backend/                    # Complete Go (Gin) + MongoDB + Redis backend
-│   ├── config/                 # Environment configuration loader (including TRUSTED_PROXIES)
+polling-system/
+│
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── hooks/
+│   ├── layouts/
+│   ├── pages/
+│   ├── services/
+│   ├── types/
+│   └── utils/
+│
+├── backend/
+│   ├── config/
 │   ├── internal/
-│   │   ├── auth/               # bcrypt (72-byte cap) + HS256 JWT + HttpOnly cookie handlers & tests
-│   │   ├── database/           # MongoDB client & unique index initialization
-│   │   ├── polls/              # Poll repository, service, handlers & unit tests
-│   │   ├── realtime/           # Gorilla WebSocket hub, Redis Pub/Sub bridge & tests
-│   │   ├── redis/              # Atomic HINCRBY/INCR counters, reconciliation, Pub/Sub & tests
-│   │   ├── users/              # User repository
-│   │   └── votes/              # Vote repository, service, duplicate prevention & tests
-│   ├── middleware/             # JWT Auth + cookie CSRF checks, CORS allowlist, bounded rate limiter & tests
-│   ├── models/                 # User, Poll, Vote BSON/JSON structs
-│   ├── routes/                 # Gin REST & WS route wiring
-│   ├── tests/                  # Go end-to-end integration tests
+│   │   ├── auth/
+│   │   ├── database/
+│   │   ├── polls/
+│   │   ├── realtime/
+│   │   ├── redis/
+│   │   ├── users/
+│   │   └── votes/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── tests/
 │   ├── Dockerfile
 │   ├── go.mod
 │   └── main.go
-├── server/ & server.ts         # Node/Express + WebSocket runtime for live preview
-├── tests/                      # Automated Node API/WS integration (api.test.ts) & React tests (frontend.test.tsx)
-├── docs/ARCHITECTURE.md        # Architecture & security deep-dive
-├── docker-compose.yml          # Full-stack MongoDB + Redis + Go + Nginx orchestration
+│
+├── server/
+│   ├── app.ts
+│   ├── auth.ts
+│   ├── pubsub.ts
+│   ├── ratelimit.ts
+│   ├── store.ts
+│   ├── types.ts
+│   └── wsHub.ts
+│
+├── tests/
+├── docs/
+│   └── ARCHITECTURE.md
+│
+├── data/
 ├── Dockerfile.frontend
+├── docker-compose.yml
 ├── nginx.conf
-└── .env.example
+├── server.ts
+├── package.json
+├── .env.example
+└── README.md
 ```
+
+---
 
 ## Prerequisites
 
-- **Docker Compose Stack**: Docker Engine 24+ and Docker Compose v2
-- **Local Go Development**: Go 1.22+, MongoDB 7+, Redis 7+, Node.js 20+
+Install the following tools before running the application:
 
-## Environment Variables
+- Node.js 20 or later.
+- Go 1.22 or later.
+- Docker Engine 24 or later.
+- Docker Compose v2.
+- MongoDB 7.
+- Redis 7.
 
-Copy `.env.example` to `.env` (and keep `backend/.env` untracked — never commit `.env` files):
+Docker Compose can run the full application stack without requiring separate local MongoDB and Redis installations.
 
-| Variable | Description | Default |
-| :--- | :--- | :--- |
-| `PORT` | HTTP server port | `3000` (Node) / `8080` (Go) |
-| `NODE_ENV` | Runtime mode (`development`, `test`, `production`) | `development` |
-| `MONGODB_URI` | MongoDB connection URI (`mongodb://` or `mongodb+srv://`; required in production) | `mongodb://localhost:27017` |
-| `MONGODB_DB_NAME` | MongoDB database name | `quorum` |
-| `REDIS_URL` | Primary full Redis connection URL (`redis://` or `rediss://`); ignores individual fields when set | `""` |
-| `REDIS_ADDR` | Redis `host:port` fallback used when `REDIS_URL` is empty | `localhost:6379` (if unset) |
-| `REDIS_USERNAME` | Redis ACL username for fallback mode (Redis Cloud / Upstash use `default`) | `""` |
-| `REDIS_PASSWORD` | Redis password for fallback mode (never logged or committed) | `""` |
-| `REDIS_DB` | Redis logical database index (`0`–`15`) for fallback mode | `0` |
-| `REDIS_TLS` | Enables TLS 1.2+ with SNI in fallback (`REDIS_ADDR`) mode | `false` (config example sets `true`) |
-| `JWT_SECRET` | HS256 signing secret (required, `>= 32` chars, and non-example in production; ephemeral in dev if unset) | Ephemeral dev secret |
-| `JWT_EXPIRES_IN` | JWT token and `HttpOnly` cookie lifetime (`24h`, `30m`, `7d`, etc.) | `24h` |
-| `FRONTEND_URL` | Primary frontend base URL (automatically included in allowed CORS/WS origins) | `http://localhost:3000` |
-| `ALLOWED_ORIGINS` | Comma-separated CORS, cookie CSRF, and WebSocket allowed origins | `http://localhost:3000,http://localhost:5173` |
-| `TRUSTED_PROXIES` | Comma-separated proxy IPs/CIDRs trusted for client IP headers; empty trusts zero proxies | `""` (empty) |
+---
 
-### Configuration Priority & Security Rules
+## Installation & Setup
 
-1. **Redis Precedence (`REDIS_URL` vs. Fallback Fields)**: If `REDIS_URL` is non-empty, the Go backend parses `REDIS_URL` exclusively and ignores `REDIS_ADDR`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB`, and `REDIS_TLS` so conflicting settings never mix. `rediss://` URLs enable TLS 1.2+ automatically. When `REDIS_URL` is empty, `REDIS_ADDR`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB`, and `REDIS_TLS` construct the client.
-2. **Trusted Proxies (`TRUSTED_PROXIES=`)**: Leaving `TRUSTED_PROXIES` empty instructs Gin to trust zero proxies (`SetTrustedProxies(nil)`), which is safe for local development. In production behind Nginx or a load balancer, set explicit proxy IPs or CIDRs; wildcard values (`*`, `0.0.0.0/0`, `::/0`) and malformed ranges are rejected at startup.
-3. **Secret Hygiene**: `JWT_SECRET` rejects known example placeholders and enforces at least 32 characters in `production`. MongoDB URIs, Redis passwords, and JWT secrets are never logged.
+### 1. Clone the Repository
 
-## Free-Tier Managed Redis Setup (No Credit Card Required)
+```bash
+git clone https://github.com/Devanath36/polling-system.git
 
-The Go backend supports both **Upstash Redis Free Tier (TLS `rediss://`)** and **Redis Cloud Free Tier (30 MB Essentials)** without requiring a paid plan or credit card:
+cd polling-system
+```
 
-1. **Upstash Redis (TLS `rediss://`):**
-   - Create a free Redis database at Upstash and copy the `rediss://` connection URL into `REDIS_URL`:
-     ```env
-     REDIS_URL=rediss://default:<YOUR_PASSWORD>@<YOUR_UPSTASH_HOST>:<PORT>
-     ```
-   - `rediss://` automatically configures TLS 1.2+ with server name verification.
+### 2. Install Frontend Dependencies
 
-2. **Redis Cloud (Free 30 MB, 30 max connections, 100 ops/s):**
-   - Create a **Free** subscription at Redis Cloud (no payment method required) and copy your **Public endpoint** (`host:port`) and password.
-   - Set `REDIS_URL` (`redis://default:<YOUR_PASSWORD>@<YOUR_ENDPOINT>`) or clear `REDIS_URL=` and populate the fallback fields (`REDIS_ADDR`, `REDIS_USERNAME=default`, `REDIS_PASSWORD`, `REDIS_DB=0`, `REDIS_TLS=false` or `true` if TLS is enabled on your plan).
-   - Connection pooling in `backend/internal/redis/redis.go` is capped at `PoolSize: 10` so the app stays safely under Redis Cloud's 30-connection free-tier ceiling.
+```bash
+npm install
+```
 
-## Local Development & Running
+### 3. Configure Environment Variables
 
-### Option A: Full Stack with Docker Compose (Go + MongoDB + Redis + Nginx)
+Copy the example environment file:
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS:**
+
+```bash
+cp .env.example .env
+```
+
+Configure the required environment variables according to your development or production environment.
+
+Never commit `.env`, `backend/.env`, or other files containing actual credentials.
+
+### 4. Run the Application
+
+#### Option A: Full Stack Using Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-- Frontend: `http://localhost:3000`
-- Go Backend Health Check (MongoDB + Redis ping): `http://localhost:8080/api/health`
-- Dedicated Redis Ping Check: `http://localhost:8080/api/health/redis`
+Services:
 
-### Option B: Live Node/Vite Preview Server
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Go Backend Health | http://localhost:8080/api/health |
+| Redis Health | http://localhost:8080/api/health/redis |
+
+#### Option B: Live Node/Vite Development Runtime
 
 ```bash
 npm install
 npm run dev
 ```
 
-Runs Express + WebSockets + Vite on `http://localhost:3000`.
+The development application runs at:
+
+```text
+http://localhost:3000
+```
+
+This starts the Express, WebSocket, and Vite development runtime.
+
+---
+
+## Environment Variables
+
+The following variables configure the backend and application services.
+
+| Variable | Description |
+|---|---|
+| `PORT` | HTTP server port |
+| `NODE_ENV` | Runtime environment |
+| `MONGODB_URI` | MongoDB connection URI |
+| `MONGODB_DB_NAME` | MongoDB database name |
+| `REDIS_URL` | Full Redis connection URL |
+| `REDIS_ADDR` | Redis host and port fallback |
+| `REDIS_USERNAME` | Redis ACL username |
+| `REDIS_PASSWORD` | Redis password |
+| `REDIS_DB` | Redis logical database index |
+| `REDIS_TLS` | Redis TLS configuration |
+| `JWT_SECRET` | JWT signing secret |
+| `JWT_EXPIRES_IN` | JWT and session lifetime |
+| `FRONTEND_URL` | Frontend base URL |
+| `ALLOWED_ORIGINS` | Allowed CORS and WebSocket origins |
+| `TRUSTED_PROXIES` | Explicit trusted proxy IPs or CIDRs |
+
+### Security Configuration
+
+- Production JWT secrets must be at least 32 characters and must not use example placeholders.
+- Redis credentials and database connection strings must remain private.
+- When `REDIS_URL` is configured, it takes precedence over individual Redis connection fields.
+- `rediss://` connections automatically enable TLS.
+- Configure explicit trusted proxy IPs or CIDRs when running behind a reverse proxy.
+- Never expose secrets in frontend code or commit them to GitHub.
+
+Refer to `.env.example` for the complete configuration and defaults.
+
+---
 
 ## API Documentation
 
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Verifies MongoDB & Redis connectivity (`200` ok / `503` degraded) |
-| `GET` | `/api/health/redis` | Public | Pings Redis and reports connection latency |
-| `POST` | `/api/auth/register` | Public | Register account (`201 Created`, sets `HttpOnly` cookie + returns JWT, `409` on duplicate email) |
-| `POST` | `/api/auth/login` | Public | Sign in (`200 OK`, sets `HttpOnly` cookie + returns JWT, `401` on invalid) |
-| `POST` | `/api/auth/logout` | Public | Clear `HttpOnly` session cookie (`200 OK`) |
-| `GET` | `/api/auth/me` | Bearer/Cookie | Current user profile + refreshed in-memory JWT |
-| `POST` | `/api/polls` | Required | Create poll with 2–10 unique options |
-| `GET` | `/api/polls` | Required | List authenticated user's polls |
-| `GET` | `/api/polls/:id` | Owner | Fetch poll details |
-| `PUT` | `/api/polls/:id` | Owner | Edit question, options, or status |
-| `POST` | `/api/polls/:id/close` | Owner | Close voting |
-| `POST` | `/api/polls/:id/reopen` | Owner | Reopen voting |
-| `DELETE` | `/api/polls/:id` | Owner | Delete poll and recorded votes |
-| `GET` | `/api/public/polls/:slug` | Public | Fetch poll for public voting |
-| `POST` | `/api/public/polls/:slug/vote` | Public | Cast one vote (`201 Created`, `409` on duplicate/closed) |
-| `GET` | `/api/polls/:id/results` | Public | Fetch current result counts and percentages |
-| `WS` | `/api/ws/polls/:id` | Public | WebSocket stream of `PollResultsPayload` updates |
+### Authentication APIs
 
-## Database Design (MongoDB)
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Authenticate a user |
+| POST | `/api/auth/logout` | Clear the session |
+| GET | `/api/auth/me` | Retrieve the current user |
 
-- **`users`**: `_id`, `name`, `email` (unique index), `password_hash`, `created_at`
-- **`polls`**: `_id`, `owner_id` (indexed), `slug` (unique index), `question`, `options[]`, `status`, `total_votes`, `created_at`, `updated_at`
-- **`votes`**: `_id`, `poll_id`, `option_id`, `participant_id`, `created_at` — enforced by a compound unique index on `(poll_id, participant_id)`.
+### Poll Management APIs
 
-## Redis & WebSocket Implementation
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/polls` | Create a poll |
+| GET | `/api/polls` | List authenticated user's polls |
+| GET | `/api/polls/:id` | Retrieve poll details |
+| PUT | `/api/polls/:id` | Update a poll |
+| POST | `/api/polls/:id/close` | Close voting |
+| POST | `/api/polls/:id/reopen` | Reopen voting |
+| DELETE | `/api/polls/:id` | Delete a poll |
 
-- **Counters**: `poll:<id>:counts` (Hash of `option_id -> count`) and `poll:<id>:total` incremented atomically via Redis `TxPipeline` (`HINCRBY` + `INCR`).
-- **Reconciliation & Recovery**: If Redis restarts, drops temporarily, or evicts keys, MongoDB retains every vote. A background health monitor (`StartHealthMonitor`) detects reconnection and reconciles active polls from MongoDB via `ReconcileActivePolls`, and cold reads automatically hydrate via `ReconcilePoll`.
-- **Pub/Sub & Resilient Reconnect**: Every vote publishes a JSON `PollResultsPayload` to `poll:updates:<poll_id>`. The WebSocket Hub subscribes per active poll room with automatic exponential-backoff resubscription if Redis Pub/Sub drops.
+### Public Voting APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/public/polls/:slug` | Retrieve a public poll |
+| POST | `/api/public/polls/:slug/vote` | Submit a vote |
+| GET | `/api/polls/:id/results` | Retrieve poll results |
+
+### Real-Time API
+
+| Type | Endpoint | Description |
+|---|---|---|
+| WebSocket | `/api/ws/polls/:id` | Subscribe to live poll updates |
+
+### Health APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check MongoDB and Redis connectivity |
+| GET | `/api/health/redis` | Check Redis connectivity and latency |
+
+---
+
+## Database Design
+
+Quorum uses MongoDB for persistent data storage.
+
+### Users
+
+Stores registered user information:
+
+- User ID
+- Name
+- Email
+- Password hash
+- Account creation date
+
+### Polls
+
+Stores poll information:
+
+- Poll ID
+- Owner ID
+- Unique slug
+- Question
+- Options
+- Poll status
+- Total votes
+- Creation and update timestamps
+
+### Votes
+
+Stores submitted voting records:
+
+- Vote ID
+- Poll ID
+- Option ID
+- Participant ID
+- Creation timestamp
+
+A compound unique index on `(poll_id, participant_id)` enforces duplicate-vote prevention.
+
+---
+
+## Real-Time Architecture
+
+Quorum combines MongoDB, Redis, and WebSockets to deliver live polling updates.
+
+### Voting Workflow
+
+1. A participant opens a public voting link.
+2. The participant selects an option and submits a vote.
+3. The backend validates the poll and prevents duplicate voting.
+4. MongoDB stores the accepted vote.
+5. Redis atomically updates the vote counters.
+6. Redis Pub/Sub broadcasts the updated results.
+7. Connected WebSocket clients receive the latest results.
+8. The frontend updates vote counts and result bars without refreshing the page.
+
+### Reliability
+
+- MongoDB remains the persistent source of vote records.
+- Redis maintains fast vote counters.
+- Counter reconciliation restores Redis data from MongoDB when required.
+- WebSocket subscriptions reconnect using exponential backoff.
+
+---
 
 ## Testing
 
-### Run Frontend, Type-Check & Node API/WS Tests
+### Frontend and Node Runtime
 
 ```bash
 npm run lint
@@ -170,88 +386,163 @@ npm test
 npm run build
 ```
 
-### Run Go Unit Tests (No External Services Required)
+### Go Unit Tests
 
 ```bash
 cd backend
+
 go test -race ./internal/auth/... ./internal/polls/... ./internal/votes/... ./internal/realtime/... ./internal/redis/... ./middleware/... -v
+
 go vet ./...
 ```
 
-### Run Go Integration Tests Against Real MongoDB & Free-Tier Redis
+### Go Integration Tests
+
+Configure the test database and Redis connection:
 
 ```bash
-cd backend
 export TEST_MONGODB_URI="mongodb://localhost:27017"
-export TEST_REDIS_URL="redis://default:<YOUR_PASSWORD>@<YOUR_REDIS_CLOUD_ENDPOINT>"
+
+export TEST_REDIS_URL="redis://default:<YOUR_PASSWORD>@<YOUR_REDIS_ENDPOINT>"
+```
+
+Run:
+
+```bash
 go test ./tests/... -v
 ```
 
-### Production Verification Checklist
+### Production Verification
 
-Before tagging a release or recording the submission demo, run all verification checks in a full Go + Docker environment:
+Before a production release, run:
 
 ```bash
-# Frontend & Node integration suite
 npm run lint
 npm test
 npm run build
+```
 
-# Go backend unit, race, static analysis, and binary build
+Then:
+
+```bash
 cd backend
+
 go test ./...
 go test -race ./...
 go vet ./...
 go build -o ./bin/live-polling-server ./main.go
 ```
 
-## Production Deployment Guide
+---
 
-### 1. Provision Cloud Databases (Free Tier Supported)
-- **MongoDB Atlas**: Create an `M0` cluster, add your runtime egress IP/VPC rule, create a least-privilege database user, and copy the `mongodb+srv://...` connection string into `MONGODB_URI` (`MONGODB_DB_NAME=quorum`).
-- **Upstash Redis / Redis Cloud**: Copy your `rediss://default:<PASSWORD>@<HOST>:<PORT>` URI into `REDIS_URL`. Leave `REDIS_ADDR` empty when `REDIS_URL` is set.
+## Deployment Guide
 
-### 2. Deploy Backend (`backend/Dockerfile`)
-Set required production environment variables on your host (Render, Fly.io, Cloud Run, Railway, or VM):
-- `NODE_ENV=production`
-- `PORT=8080`
-- `MONGODB_URI=<YOUR_ATLAS_URI>`
-- `MONGODB_DB_NAME=quorum`
-- `REDIS_URL=<YOUR_UPSTASH_OR_REDIS_CLOUD_URL>`
-- `JWT_SECRET=<RANDOM_32_PLUS_CHAR_SECRET>`
-- `JWT_EXPIRES_IN=24h`
-- `FRONTEND_URL=https://<your-frontend-domain>`
-- `ALLOWED_ORIGINS=https://<your-frontend-domain>`
-- `TRUSTED_PROXIES=<explicit reverse-proxy IPs/CIDRs>`
+### 1. Database Setup
 
-Verify backend readiness and graceful shutdown:
-- `GET /api/health` returns `200 OK` with MongoDB and Redis status.
-- `GET /api/health/redis` returns `200 OK` with Redis round-trip latency.
-- Sending `SIGTERM` drains active HTTP/WebSocket handlers cleanly and closes MongoDB/Redis clients.
+Provision the following managed services:
 
-### 3. Deploy Frontend (`Dockerfile.frontend` or Static Host)
-- **Same-origin Docker Compose + Nginx**: `docker compose up --build -d` serves React on port `3000` (`nginx.conf` proxies `/api/` and `/api/ws/` to `backend:8080` with `Upgrade`, `X-Forwarded-For`, and extended 120s WebSocket timeouts).
-- **Split-origin static hosting (Vercel / Netlify / Cloudflare Pages)**: Pass build-time API and WebSocket origins:
-  ```bash
-  docker build -f Dockerfile.frontend \
-    --build-arg VITE_API_BASE_URL=https://api.example.com/api \
-    --build-arg VITE_WS_BASE_URL=wss://api.example.com \
-    -t quorum-frontend .
-  ```
+- MongoDB Atlas M0 cluster.
+- Upstash Redis or Redis Cloud.
 
-## Demo Account Creation (Submission)
+Configure the connection URLs through private environment variables.
 
-No hardcoded credentials are shipped in the codebase. To test or evaluate the live app:
-1. Open `/signup` (or call `POST /api/auth/register`) to register a fresh creator account (passwords are hashed with bcrypt at runtime).
-2. Sign in at `/login`, create a poll from `/dashboard`, and copy the public `/vote/:slug` link into an incognito window to test real-time voting and duplicate-vote protection.
+### 2. Backend Deployment
 
-## Demonstration Video Outline (3–5 Minutes)
+The Go backend can be deployed using `backend/Dockerfile` on platforms such as:
 
-1. **0:00 – 0:45 — Architecture & Landing Overview**: Show `/` marketing page, explain React + Go (Gin) + MongoDB Atlas + Upstash Redis (`rediss://`) + WebSocket architecture.
-2. **0:45 – 2:00 — Creator Workflow**: Register/login (`/signup` -> `/dashboard`), create a poll (`/polls/new`), inspect KPI cards and poll status controls, edit a question, and copy the `/vote/:slug` share link.
-3. **2:00 – 3:30 — Live Multi-Browser Voting & Duplicate Protection**: Open `/results/:id` and two separate voter sessions on `/vote/:slug`; cast votes and watch instant WebSocket bar/percentage updates without page refresh; re-submit from the same voter session to demonstrate `409 Conflict` duplicate blocking; close and reopen the poll.
-4. **3:30 – 4:30 — Technical Challenges & Resilience**: Briefly walk through `backend/internal/votes/service.go` (MongoDB authoritative unique index `(poll_id, participant_id)` before Redis increment), `backend/internal/redis/redis.go` (TLS `rediss://`, `TxPipeline`, `ReconcileActivePolls` recovery), and `backend/internal/realtime/hub.go` (room isolation + exponential-backoff Pub/Sub reconnect).
-5. **4:30 – 5:00 — Security & AI Disclosure**: Highlight `HttpOnly` cookie + in-memory Bearer auth, CSRF origin validation, `TRUSTED_PROXIES`, rate limiting, and transparent disclosure of AI assistance used during development and testing.
-#   Q u o r u m - L i v e - P o l l i n g - S y s t e m  
- #   Q u o r u m - L i v e - P o l l i n g - S y s t e m  
- 
+- Render
+- Fly.io
+- Google Cloud Run
+- Railway
+- Virtual Machines
+
+Configure the required production variables, including:
+
+```env
+NODE_ENV=production
+PORT=8080
+MONGODB_URI=<YOUR_MONGODB_URI>
+MONGODB_DB_NAME=quorum
+REDIS_URL=<YOUR_REDIS_URL>
+JWT_SECRET=<YOUR_RANDOM_SECRET>
+JWT_EXPIRES_IN=24h
+FRONTEND_URL=<YOUR_FRONTEND_URL>
+ALLOWED_ORIGINS=<YOUR_ALLOWED_ORIGINS>
+TRUSTED_PROXIES=<YOUR_TRUSTED_PROXY_IPS>
+```
+
+Verify backend health endpoints after deployment.
+
+### 3. Frontend Deployment
+
+The frontend can be deployed using `Dockerfile.frontend` or a static hosting provider.
+
+For split-origin deployment, configure the API and WebSocket URLs at build time:
+
+```bash
+docker build -f Dockerfile.frontend \
+  --build-arg VITE_API_BASE_URL=https://api.example.com/api \
+  --build-arg VITE_WS_BASE_URL=wss://api.example.com \
+  -t quorum-frontend .
+```
+
+For a same-origin deployment, Docker Compose and Nginx can serve the frontend and proxy API and WebSocket requests to the Go backend.
+
+---
+
+## Demo Instructions
+
+No hardcoded demo credentials are included in the codebase.
+
+To explore the application:
+
+1. Open the application.
+2. Navigate to the registration page.
+3. Create a new creator account.
+4. Sign in and open the dashboard.
+5. Create a poll with multiple options.
+6. Copy the generated public voting link.
+7. Open the link in another browser or an incognito window.
+8. Submit votes and observe live result updates.
+9. Try submitting another vote from the same participant session to test duplicate-vote prevention.
+10. Close and reopen the poll from the creator dashboard.
+
+---
+
+## Demonstration Video Guide
+
+A suggested 3–5 minute project demonstration:
+
+| Duration | Demonstration |
+|---|---|
+| 0:00–0:45 | Introduction, landing page, and system architecture |
+| 0:45–2:00 | Registration, login, dashboard, and poll creation |
+| 2:00–3:30 | Multi-browser voting, live results, and duplicate-vote prevention |
+| 3:30–4:30 | MongoDB, Redis, WebSocket architecture, and recovery |
+| 4:30–5:00 | Security implementation and development disclosures |
+
+---
+
+## Project Goals
+
+Quorum focuses on delivering:
+
+- Simple poll creation and management.
+- Accessible public voting.
+- Reliable duplicate-vote prevention.
+- Real-time result broadcasting.
+- Secure user authentication and poll ownership.
+- Scalable backend architecture.
+- Maintainable frontend and backend code.
+
+---
+
+## License
+
+This project is distributed under the license included in the repository. See [LICENSE](LICENSE) for details.
+
+---
+
+**Built with React, TypeScript, Go, MongoDB, Redis, and WebSockets.**
+
+**Quorum – Make Every Vote Count.**
